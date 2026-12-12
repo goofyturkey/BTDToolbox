@@ -16,6 +16,7 @@ import com.google.gson.stream.JsonToken;
 
 import org.btdtoolbox.editor.core.JsonTools;
 import org.btdtoolbox.editor.core.Project;
+import org.btdtoolbox.editor.core.TextFormatter;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -78,8 +79,8 @@ public final class EditorActivity extends ToolboxActivity {
             editor.setTextIsSelectable(true);
             findViewById(R.id.save).setVisibility(View.GONE);
         }
+        if (original) findViewById(R.id.format).setVisibility(View.GONE);
         if (original || !json) {
-            findViewById(R.id.format).setVisibility(View.GONE);
             findViewById(R.id.quick).setVisibility(View.GONE);
         } else {
             createKeys();
@@ -260,7 +261,7 @@ public final class EditorActivity extends ToolboxActivity {
 
     private void format(Map<Integer, String> changes, AlertDialog dialog) {
         String text = editor.getText().toString();
-        task(R.string.loading, () -> JsonTools.format(text, changes), result -> {
+        task(R.string.loading, () -> json ? JsonTools.format(text, changes) : TextFormatter.format(path, text), result -> {
             if (dialog != null) dialog.dismiss();
             if (!text.equals(result)) editor.getText().replace(0, text.length(), result);
         });
