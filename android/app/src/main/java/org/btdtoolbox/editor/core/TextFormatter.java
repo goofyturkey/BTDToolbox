@@ -49,13 +49,6 @@ public final class TextFormatter {
             documents.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             documents.setFeature("http://xml.org/sax/features/external-general-entities", false);
             documents.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            try {
-                documents.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-                documents.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-            } catch (RuntimeException ignored) {
-                // Disallowing DOCTYPE and external entity resolution above remains mandatory.
-            }
-
             org.w3c.dom.Document document = documents.newDocumentBuilder()
                     .parse(new InputSource(new StringReader(text)));
             TransformerFactory transformers = TransformerFactory.newInstance();
