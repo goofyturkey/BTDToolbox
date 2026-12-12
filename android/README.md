@@ -6,7 +6,7 @@ An offline Android port of the JetViewer and JSON editing workflow for BTD5, BTD
 
 ## Install or build
 
-- In GitHub Actions, open a successful [Build Windows and Android](../.github/workflows/build.yml) run, download `BTDToolbox-Android-ARM64-ARM32` under **Artifacts**, extract the ZIP, and open `app-debug.apk` on the device. This is a test build, not a store release.
+- In GitHub Actions, open a successful [Build Windows and Android](../.github/workflows/build.yml) run, download `BTDToolbox-Android-ARM64-ARM32` under **Artifacts**, extract the ZIP, and open `app-debug.apk` on the device. CI artifacts use the repository's stable Android signing keystore; this is a test build, not a store release.
 - Or open **this `android/` directory** in Android Studio with JDK 17, SDK Platform 36 and Build Tools 35.0.0 installed. From the repository root, the equivalent command line is:
 
   ```sh
@@ -17,7 +17,18 @@ An offline Android port of the JetViewer and JSON editing workflow for BTD5, BTD
 
   Use `gradlew.bat` on Windows. Set `ANDROID_HOME` to the SDK directory if Android Studio hasn't generated `local.properties`. The first build downloads Gradle and dependencies. No separate ARM build flags are needed.
 
-Export projects before uninstalling or switching signing keys. Debug builds from different machines or CI runs may have different keys. For distribution, generate a signed APK in Android Studio with a stable private key kept outside the repository.
+## Stable CI signing key
+
+Every APK artifact produced by the trusted GitHub Actions build is signed with the same private keystore. The keystore is intentionally not committed. A repository maintainer must create one once and add these values under **GitHub → Settings → Secrets and variables → Actions**:
+
+- `ANDROID_SIGNING_KEYSTORE_BASE64` — base64-encoded PKCS12 keystore file.
+- `ANDROID_SIGNING_STORE_PASSWORD` — keystore password.
+- `ANDROID_SIGNING_KEY_ALIAS` — alias used when the key was created.
+- `ANDROID_SIGNING_KEY_PASSWORD` — key password.
+
+For example, create a PKCS12 keystore with `keytool -genkeypair -v -keystore btdtoolbox-signing.p12 -storetype PKCS12 -alias btdtoolbox -keyalg RSA -keysize 2048 -validity 10000`, then base64-encode that file and enter the values directly into repository Actions secrets. Keep a secure offline backup of the keystore and passwords; if they are lost, future APKs cannot update installs signed by this key. Never commit or share the keystore in chat. The workflow deliberately fails before producing an APK when the secrets are missing. Forked and Dependabot pull requests run unit tests only because GitHub withholds secrets from them.
+
+For local builds, set the same `ANDROID_SIGNING_KEYSTORE_PATH`, `ANDROID_SIGNING_KEYSTORE_TYPE=PKCS12`, and corresponding store/key password and alias environment variables before running Gradle. Without these variables, local debug builds use Android's machine-specific debug key and are not update-compatible with CI artifacts. The key is for test distribution, not Play Store publishing.
 
 ## Edit a mod
 

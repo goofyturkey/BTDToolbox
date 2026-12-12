@@ -7,7 +7,7 @@ a fully featured mod maker and .jet editor for BTD5 and BTD Battles
 The [build workflow](.github/workflows/build.yml) runs both builds in parallel on pushes, pull requests and manual runs. In **Actions → Build Windows and Android**, open a run and download the ZIP you want under **Artifacts**:
 
 - **BTDToolbox-Windows-Release** — extract all files together and run `BTDToolbox.exe` (.NET Framework 4.7.1 or newer).
-- **BTDToolbox-Android-ARM64-ARM32** — extract `app-debug.apk` and install it on either ARM architecture. This is a debug-signed test build.
+- **BTDToolbox-Android-ARM64-ARM32** — extract `app-debug.apk` and install it on either ARM architecture. CI APKs use the repository's stable test-signing keystore so future builds are update-compatible.
 
 ## Android (ARM64 and ARM32)
 The [Android port](android/README.md) runs on Android 7.0 and newer. One APK supports both `arm64-v8a` and `armeabi-v7a`. Import a `.jet` with the Android file picker, edit and validate a private copy, and export a new `.jet`. BTD5 projects can also import/export current NKHook `.nkh` game assets (including XML/RXML and binary assets). This conversion does not load NKHook code plugins. No root access or Windows installation is required.
