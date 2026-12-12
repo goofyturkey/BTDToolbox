@@ -6,7 +6,8 @@ An offline Android port of the JetViewer and JSON editing workflow for BTD5, BTD
 
 ## Install or build
 
-- Open **this `android/` directory** in Android Studio with JDK 17, SDK Platform 36 and Build Tools 35.0.0 installed. From the repository root, the equivalent command line is:
+- In GitHub Actions, open a successful [Build Windows and Android](../.github/workflows/build.yml) run, download `BTDToolbox-Android-ARM64-ARM32` under **Artifacts**, extract the ZIP, and open `app-debug.apk` on the device. This is a test build, not a store release.
+- Or open **this `android/` directory** in Android Studio with JDK 17, SDK Platform 36 and Build Tools 35.0.0 installed. From the repository root, the equivalent command line is:
 
   ```sh
   cd android

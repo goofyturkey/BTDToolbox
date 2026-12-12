@@ -1,0 +1,78 @@
+name: Build Windows and Android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows (Release, Any CPU)
+    # VS 2022 includes the .NET Framework 4.7.1 targeting pack and COM build tools.
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+      - name: Restore NuGet packages.config and build the solution
+        run: >-
+          msbuild BTDToolbox.sln /m /restore /p:RestorePackagesConfig=true
+          /p:Configuration=Release "/p:Platform=Any CPU"
+      - name: Verify the executable and runtime dependencies
+        working-directory: BTDToolbox/bin/Release
+        run: |
+          $files = @(
+            'BTDToolbox.exe', 'BTDToolbox.exe.config', 'DotNetZip.dll', 'Newtonsoft.Json.dll',
+            'Microsoft.WindowsAPICodePack.dll', 'Microsoft.WindowsAPICodePack.Shell.dll'
+          )
+          Get-Item -LiteralPath $files -ErrorAction Stop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BTDToolbox-Windows-Release
+          path: |
+            BTDToolbox/bin/Release/*.exe
+            BTDToolbox/bin/Release/*.exe.config
+            BTDToolbox/bin/Release/*.dll
+          if-no-files-found: error
+
+  android:
+    name: Android (ARM64 and ARM32)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android SDK packages
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Test and build the APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify signature and ABI independence
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/entries"
+          grep -Fxq classes.dex "$RUNNER_TEMP/entries"
+          if grep -q '^lib/' "$RUNNER_TEMP/entries"; then
+            echo 'Native dependencies added: check both arm64-v8a and armeabi-v7a before shipping.'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BTDToolbox-Android-ARM64-ARM32
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
