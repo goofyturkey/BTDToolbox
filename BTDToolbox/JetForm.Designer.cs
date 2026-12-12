@@ -40,6 +40,8 @@ namespace BTDToolbox
             this.openToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.Open_Proj_Dir = new System.Windows.Forms.ToolStripMenuItem();
             this.Save_ToolStrip = new System.Windows.Forms.ToolStripMenuItem();
+            this.Import_NKH_Button = new System.Windows.Forms.ToolStripMenuItem();
+            this.Export_NKH_Button = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.ValidateAllFiles = new System.Windows.Forms.ToolStripMenuItem();
             this.ViewModifiedFiles_Button = new System.Windows.Forms.ToolStripMenuItem();
@@ -181,6 +183,8 @@ namespace BTDToolbox
             this.toolStripDropDownButton1.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.openToolStripMenuItem,
             this.Save_ToolStrip,
+            this.Import_NKH_Button,
+            this.Export_NKH_Button,
             this.toolStripSeparator1,
             this.ValidateAllFiles,
             this.ViewModifiedFiles_Button,
@@ -218,6 +222,20 @@ namespace BTDToolbox
             this.Save_ToolStrip.Text = "Save";
             this.Save_ToolStrip.Click += new System.EventHandler(this.Save_ToolStrip_Click);
             // 
+            // Import_NKH_Button
+            //
+            this.Import_NKH_Button.Name = "Import_NKH_Button";
+            this.Import_NKH_Button.Size = new System.Drawing.Size(240, 22);
+            this.Import_NKH_Button.Text = "Import NKHook .nkh mod assets...";
+            this.Import_NKH_Button.Click += new System.EventHandler(this.Import_NKH_Button_Click);
+            //
+            // Export_NKH_Button
+            //
+            this.Export_NKH_Button.Name = "Export_NKH_Button";
+            this.Export_NKH_Button.Size = new System.Drawing.Size(240, 22);
+            this.Export_NKH_Button.Text = "Export changed assets as .nkh...";
+            this.Export_NKH_Button.Click += new System.EventHandler(this.Export_NKH_Button_Click);
+            //
             // toolStripSeparator1
             // 
             this.toolStripSeparator1.Name = "toolStripSeparator1";
@@ -695,6 +713,8 @@ namespace BTDToolbox
         private System.Windows.Forms.ToolStripMenuItem openToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem Open_Proj_Dir;
         private System.Windows.Forms.ToolStripMenuItem Save_ToolStrip;
+        private System.Windows.Forms.ToolStripMenuItem Import_NKH_Button;
+        private System.Windows.Forms.ToolStripMenuItem Export_NKH_Button;
         private System.Windows.Forms.ToolStripDropDownButton toolStripDropDownButton2;
         private System.Windows.Forms.ToolStripMenuItem retToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem makeBackupOfProjectToolStripMenuItem;

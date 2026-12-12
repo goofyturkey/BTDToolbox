@@ -18,6 +18,7 @@ import android.widget.TextView;
 
 import org.btdtoolbox.editor.core.Game;
 import org.btdtoolbox.editor.core.JsonTools;
+import org.btdtoolbox.editor.core.NKHookMod;
 import org.btdtoolbox.editor.core.Project;
 
 import java.io.ByteArrayInputStream;
@@ -40,6 +41,8 @@ public final class JetActivity extends ToolboxActivity {
     private static final int EDIT = 1;
     private static final int ADD = 2;
     private static final int EXPORT = 3;
+    private static final int MOD_IMPORT = 4;
+    private static final int MOD_EXPORT = 5;
     private UUID id;
     private Project project;
     private String folder = "";
@@ -187,6 +190,10 @@ public final class JetActivity extends ToolboxActivity {
             });
         }));
         option(menu, R.string.add_file, () -> pickDocument(ADD));
+        if (project.info.game == Game.BTD5) {
+            option(menu, R.string.import_nkh, () -> pickDocument(MOD_IMPORT));
+            option(menu, R.string.export_nkh, this::modExportDialog);
+        }
         option(menu, R.string.validate_all, () -> task(R.string.validating, project::validateAll, this::report));
         option(menu, R.string.rename_project, () -> prompt(R.string.rename_project, project.info.name,
                 name -> task(R.string.saving, () -> project.rename(name), this::show)));
@@ -287,8 +294,45 @@ public final class JetActivity extends ToolboxActivity {
         });
     }
 
+    private void modExportDialog() {
+        View form = getLayoutInflater().inflate(R.layout.dialog_nkh, null);
+        EditText name = form.findViewById(R.id.mod_name);
+        EditText version = form.findViewById(R.id.mod_version);
+        EditText author = form.findViewById(R.id.mod_author);
+        EditText description = form.findViewById(R.id.mod_description);
+        name.setText(project.info.name);
+        version.setText("1.0.0");
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.export_nkh).setView(form)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.export_nkh, null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String modName = name.getText().toString();
+            String modVersion = version.getText().toString();
+            String modAuthor = author.getText().toString();
+            String modDescription = description.getText().toString();
+            task(R.string.nkh_exporting, () -> {
+                File staged = modFile();
+                try (OutputStream out = new FileOutputStream(staged)) {
+                    NKHookMod.write(project, out, modName, modVersion, modAuthor, modDescription);
+                } catch (IOException e) {
+                    staged.delete();
+                    throw e;
+                }
+                return staged;
+            }, staged -> {
+                dialog.dismiss();
+                Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
+                        .putExtra(Intent.EXTRA_TITLE, project.info.name + ".nkh");
+                if (!pick(MOD_EXPORT, picker)) staged.delete();
+            });
+        });
+    }
+
     private File exportFile() {
         return new File(getCacheDir(), id + ".jet");
+    }
+
+    private File modFile() {
+        return new File(getCacheDir(), id + ".nkh");
     }
 
     private void deliver(Uri uri) {
@@ -306,6 +350,25 @@ public final class JetActivity extends ToolboxActivity {
         }, ignored -> toast(R.string.exported));
     }
 
+    private void deliverMod(Uri uri) {
+        task(R.string.saving, () -> {
+            File staged = modFile();
+            try (InputStream in = new FileInputStream(staged);
+                 OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) throw new IOException(getString(R.string.document_error));
+                JetArchiveCopy(in, out);
+            } finally {
+                staged.delete();
+            }
+            return null;
+        }, ignored -> toast(R.string.nkh_exported));
+    }
+
+    private static void JetArchiveCopy(InputStream in, OutputStream out) throws IOException {
+        byte[] buffer = new byte[32768];
+        for (int n; (n = in.read(buffer)) != -1; ) out.write(buffer, 0, n);
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == EDIT) {
@@ -316,6 +379,32 @@ public final class JetActivity extends ToolboxActivity {
         if (request == EXPORT) {
             if (uri == null) exportFile().delete();
             else deliver(uri);
+        } else if (request == MOD_EXPORT) {
+            if (uri == null) modFile().delete();
+            else deliverMod(uri);
+        } else if (request == MOD_IMPORT && uri != null) {
+            task(R.string.loading, () -> {
+                try (InputStream in = input(uri)) {
+                    return NKHookMod.read(in, getCacheDir());
+                }
+            }, plan -> {
+                int replacements = 0;
+                for (String path : plan.files.keySet()) if (project.contains(path)) replacements++;
+                String message = getString(R.string.import_nkh_message, plan.files.size(), replacements);
+                new AlertDialog.Builder(this).setTitle(R.string.import_nkh).setMessage(message)
+                        .setNegativeButton(android.R.string.cancel, (dialog, which) -> WORKER.execute(plan::close))
+                        .setPositiveButton(R.string.import_action, (dialog, which) -> task(R.string.importing, () -> {
+                            try {
+                                return project.importModFiles(plan.files);
+                            } finally {
+                                plan.close();
+                            }
+                        }, imported -> {
+                            show(imported);
+                            toast(R.string.nkh_imported);
+                        }))
+                        .setOnCancelListener(dialog -> WORKER.execute(plan::close)).show();
+            });
         }
         if (request == ADD && uri != null) {
             task(R.string.loading, () -> displayName(uri, "file.json"), name ->

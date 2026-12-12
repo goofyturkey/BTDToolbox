@@ -54,6 +54,17 @@
     <string name="new_json">New JSON file</string>
     <string name="add_file">Add file from device</string>
     <string name="file_path">Path inside .jet</string>
+    <string name="import_nkh">Import NKHook .nkh mod</string>
+    <string name="import_nkh_message">Import %1$d game asset files into this BTD5 project. %2$d existing paths will be replaced. Continue?</string>
+    <string name="nkh_imported">NKHook mod assets imported</string>
+    <string name="export_nkh">Export changed assets as .nkh</string>
+    <string name="mod_name">Mod name</string>
+    <string name="mod_version">Version</string>
+    <string name="mod_author">Author (optional)</string>
+    <string name="mod_description">Description (optional)</string>
+    <string name="nkh_export_note">Exports only saved, changed or added files under Assets/, including JSON, XML/RXML, sprites, and textures. Mod code and other non-game files are not included.</string>
+    <string name="nkh_exporting">Building NKHook mod…</string>
+    <string name="nkh_exported">NKHook .nkh export complete</string>
     <string name="validate_all">Validate all JSON</string>
     <string name="validating">Checking JSON…</string>
     <string name="valid_project">All JSON files passed validation.</string>

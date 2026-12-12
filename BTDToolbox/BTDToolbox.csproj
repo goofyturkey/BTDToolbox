@@ -85,6 +85,7 @@
     <Compile Include="Classes\NewProjects\ProjectClass.cs" />
     <Compile Include="Classes\NewTower.cs" />
     <Compile Include="Classes\NKHook.cs" />
+    <Compile Include="Classes\NKHookModConverter.cs" />
     <Compile Include="Classes\NKHook_Handling.cs" />
     <Compile Include="Classes\QuickType.cs" />
     <Compile Include="Classes\SessionSettings\CurrentSessionSettings.cs" />

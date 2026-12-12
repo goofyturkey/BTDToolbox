@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout style="@style/DialogBody">
+        <TextView style="@style/Label" android:text="@string/mod_name" android:labelFor="@+id/mod_name" />
+        <EditText android:id="@id/mod_name" style="@style/Field" android:maxLength="80" />
+        <TextView style="@style/Label" android:text="@string/mod_version" android:layout_marginTop="8dp"
+            android:labelFor="@+id/mod_version" />
+        <EditText android:id="@id/mod_version" style="@style/Field" android:maxLength="40" />
+        <TextView style="@style/Label" android:text="@string/mod_author" android:layout_marginTop="8dp"
+            android:labelFor="@+id/mod_author" />
+        <EditText android:id="@id/mod_author" style="@style/Field" android:maxLength="80" />
+        <TextView style="@style/Label" android:text="@string/mod_description" android:layout_marginTop="8dp"
+            android:labelFor="@+id/mod_description" />
+        <EditText android:id="@id/mod_description" style="@style/Field" android:gravity="top|start"
+            android:inputType="textCapSentences|textMultiLine" android:maxLength="1000" android:minLines="3"
+            android:maxLines="5" />
+        <TextView style="@style/Label" android:layout_marginTop="10dp" android:text="@string/nkh_export_note" />
+    </LinearLayout>
+</ScrollView>

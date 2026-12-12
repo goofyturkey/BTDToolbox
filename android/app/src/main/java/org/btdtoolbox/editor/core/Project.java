@@ -76,6 +76,10 @@ public final class Project {
         paths.addAll(info.changes.keySet());
     }
 
+    public boolean contains(String path) {
+        return paths.contains(path);
+    }
+
     public Status status(String path) {
         if (!info.changes.containsKey(path)) return Status.ORIGINAL;
         if (info.changes.get(path) == null) return Status.DELETED;
@@ -125,6 +129,67 @@ public final class Project {
             return text.startsWith("\ufeff") ? text.substring(1) : text;
         } catch (CharacterCodingException e) {
             throw new IOException("Binary or non-UTF-8 file. Its bytes will be preserved on export.", e);
+        }
+    }
+
+    /** Apply a validated NKHook asset batch as one project revision. */
+    public Project importModFiles(Map<String, File> files) throws IOException {
+        if (files.isEmpty() || files.size() > JetArchive.MAX_ENTRIES) {
+            throw new IOException("No supported game assets to import.");
+        }
+        Map<String, UUID> changes = new LinkedHashMap<>(info.changes);
+        List<UUID> created = new ArrayList<>();
+        long total = 0;
+        try {
+            for (Map.Entry<String, File> entry : files.entrySet()) {
+                String path = JetArchive.path(entry.getKey());
+                File staged = entry.getValue();
+                if (!path.startsWith("Assets/") || path.equals("Assets/") || path.endsWith("/")) {
+                    throw new IOException("Not a game asset path: " + path);
+                }
+                long size = staged.length();
+                long perFileLimit = JsonTools.isJson(path) ? MAX_TEXT : (64L << 20);
+                if (size > perFileLimit || (total += size) > JetArchive.MAX_EXPANDED) {
+                    throw new IOException("Mod assets exceed the per-file or total import size limit.");
+                }
+                if (JsonTools.isJson(path)) {
+                    byte[] data = new byte[(int) size];
+                    try (DataInputStream in = new DataInputStream(new FileInputStream(staged))) {
+                        in.readFully(data);
+                    }
+                    String text;
+                    try {
+                        text = UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString();
+                    } catch (CharacterCodingException e) {
+                        throw new IOException("NKHook JSON is not valid UTF-8: " + path, e);
+                    }
+                    if (text.indexOf('\0') >= 0) throw new IOException("Invalid text in NKHook JSON: " + path);
+                    JsonTools.validate(text.startsWith("\ufeff") ? text.substring(1) : text);
+                }
+                JetArchive.checkParents(path, originals);
+                JetArchive.checkParents(path, changes);
+                for (String existing : paths) {
+                    if (status(existing) == Status.DELETED || existing.equals(path)) continue;
+                    boolean existingFileIsParent = !existing.endsWith("/") && path.startsWith(existing + "/");
+                    boolean incomingFileIsParent = existing.equals(path + "/")
+                            || (!existing.endsWith("/") && existing.startsWith(path + "/"));
+                    if (existingFileIsParent || incomingFileIsParent) {
+                        throw new IOException("An existing file or folder conflicts with this asset path: " + path);
+                    }
+                }
+                UUID blob = UUID.randomUUID();
+                File dataFile = new File(directory, blob.toString());
+                created.add(blob);
+                try (InputStream in = new FileInputStream(staged); FileOutputStream out = new FileOutputStream(dataFile)) {
+                    if (JetArchive.copy(in, out, perFileLimit) != size) throw new IOException("Truncated asset: " + path);
+                    out.getFD().sync();
+                }
+                changes.put(path, blob);
+            }
+            return commit(info.name, changes);
+        } catch (IOException | RuntimeException e) {
+            for (UUID id : created) new File(directory, id.toString()).delete();
+            throw e;
         }
     }
 

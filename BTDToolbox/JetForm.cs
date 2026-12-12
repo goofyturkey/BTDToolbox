@@ -34,6 +34,9 @@ namespace BTDToolbox
             this.dirInfo = dirInfo;
             this.projName = projName;
             LoadProjectFile();
+            bool isBtd5Project = string.Equals(CurrentProjectVariables.GameName, "BTD5", StringComparison.OrdinalIgnoreCase);
+            Import_NKH_Button.Visible = isBtd5Project;
+            Export_NKH_Button.Visible = isBtd5Project;
             StartUp();
 
 
@@ -849,6 +852,162 @@ namespace BTDToolbox
         private void Save_ToolStrip_Click(object sender, EventArgs e)
         {
             saveJet();
+        }
+
+        private void Import_NKH_Button_Click(object sender, EventArgs e)
+        {
+            if (!string.Equals(CurrentProjectVariables.GameName, "BTD5", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("NKHook .nkh conversion is currently for BTD5 projects.", "NKHook mod import");
+                return;
+            }
+
+            using (var picker = new OpenFileDialog
+            {
+                Title = "Import an NKHook mod",
+                Filter = "NKHook mods (*.nkh)|*.nkh|ZIP archives (*.zip)|*.zip|All files (*.*)|*.*",
+                CheckFileExists = true
+            })
+            {
+                if (picker.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    Dictionary<string, byte[]> assets = NKHookModConverter.ReadAssets(picker.FileName);
+                    string root = CurrentProjectVariables.PathToProjectFiles;
+                    int replacements = assets.Keys.Count(path => File.Exists(Path.Combine(root,
+                        path.Replace('/', Path.DirectorySeparatorChar))));
+                    string message = "Import " + assets.Count + " game asset files into this BTD5 project?\n\n"
+                        + replacements + " existing paths will be replaced. JSON, XML/RXML and other files under Assets/ are included; "
+                        + "modinfo.json and non-game files are not.";
+                    if (MessageBox.Show(message, "Import NKHook mod", MessageBoxButtons.OKCancel,
+                        MessageBoxIcon.Warning) != DialogResult.OK) return;
+
+                    int imported = NKHookModConverter.ImportAssets(assets, root);
+                    ConsoleHandler.append("Imported " + imported + " NKHook game assets into " + CurrentProjectVariables.ProjectName);
+                    treeView1.Nodes.Clear();
+                    listView1.Items.Clear();
+                    PopulateTreeView(null);
+                    if (treeView1.Nodes.Count > 0) treeView1.SelectedNode = treeView1.Nodes[0];
+                    MessageBox.Show("Imported " + imported + " game assets. Save .jet to build the vanilla archive.",
+                        "NKHook import complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Could not import this NKHook mod:\n\n" + ex.Message,
+                        "NKHook import failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private void Export_NKH_Button_Click(object sender, EventArgs e)
+        {
+            if (!string.Equals(CurrentProjectVariables.GameName, "BTD5", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("NKHook .nkh conversion is currently for BTD5 projects.", "NKHook mod export");
+                return;
+            }
+
+            string originalJet = Environment.CurrentDirectory + "\\Backups\\BTD5_Original.jet";
+            List<string> changed = NKHookModConverter.GetChangedAssets(CurrentProjectVariables.PathToProjectFiles,
+                CurrentProjectVariables.ModifiedFiles, originalJet);
+            if (changed.Count == 0)
+            {
+                MessageBox.Show("No changed or added game assets were found. Save edits or import an NKHook mod first.",
+                    "Nothing to export", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string name, version, author, description;
+            if (!PromptNKHookMetadata(out name, out version, out author, out description)) return;
+            using (var picker = new SaveFileDialog
+            {
+                Title = "Export NKHook .nkh mod",
+                Filter = "NKHook mods (*.nkh)|*.nkh",
+                FileName = CurrentProjectVariables.ProjectName + ".nkh",
+                AddExtension = true,
+                DefaultExt = "nkh",
+                OverwritePrompt = true
+            })
+            {
+                if (picker.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    NKHookModConverter.WriteMod(picker.FileName, changed, name, version, author, description,
+                        CurrentProjectVariables.PathToProjectFiles);
+                    ConsoleHandler.append("Exported " + changed.Count + " changed game assets to " + picker.FileName);
+                    MessageBox.Show("Exported " + changed.Count + " changed or added game assets as an NKHook .nkh mod.",
+                        "NKHook export complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Could not export the NKHook mod:\n\n" + ex.Message,
+                        "NKHook export failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private bool PromptNKHookMetadata(out string name, out string version, out string author, out string description)
+        {
+            using (var dialog = new Form())
+            using (var layout = new TableLayoutPanel())
+            {
+                dialog.Text = "NKHook mod details";
+                dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dialog.StartPosition = FormStartPosition.CenterParent;
+                dialog.MinimizeBox = false;
+                dialog.MaximizeBox = false;
+                dialog.ShowInTaskbar = false;
+                dialog.ClientSize = new Size(460, 300);
+
+                layout.Dock = DockStyle.Fill;
+                layout.Padding = new Padding(12);
+                layout.ColumnCount = 2;
+                layout.RowCount = 5;
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+                layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+                var modName = new TextBox { Dock = DockStyle.Fill, Text = CurrentProjectVariables.ProjectName };
+                var modVersion = new TextBox { Dock = DockStyle.Fill, Text = "1.0.0" };
+                var modAuthor = new TextBox { Dock = DockStyle.Fill };
+                var modDescription = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical };
+                AddMetadataRow(layout, 0, "Name", modName);
+                AddMetadataRow(layout, 1, "Version", modVersion);
+                AddMetadataRow(layout, 2, "Author", modAuthor);
+                AddMetadataRow(layout, 3, "Description", modDescription);
+
+                var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, AutoSize = true };
+                var accept = new Button { Text = "Export", DialogResult = DialogResult.OK, AutoSize = true };
+                var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
+                buttons.Controls.Add(accept);
+                buttons.Controls.Add(cancel);
+                layout.Controls.Add(buttons, 0, 4);
+                layout.SetColumnSpan(buttons, 2);
+                dialog.Controls.Add(layout);
+                dialog.AcceptButton = accept;
+                dialog.CancelButton = cancel;
+
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    name = version = author = description = "";
+                    return false;
+                }
+                name = modName.Text;
+                version = modVersion.Text;
+                author = modAuthor.Text;
+                description = modDescription.Text;
+                return true;
+            }
+        }
+
+        private static void AddMetadataRow(TableLayoutPanel layout, int row, string label, Control input)
+        {
+            layout.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 7, 3, 3) }, 0, row);
+            layout.Controls.Add(input, 1, row);
         }
 
         private void Find_Toolstrip_Click(object sender, EventArgs e)

@@ -10,7 +10,7 @@ The [build workflow](.github/workflows/build.yml) runs both builds in parallel o
 - **BTDToolbox-Android-ARM64-ARM32** — extract `app-debug.apk` and install it on either ARM architecture. This is a debug-signed test build.
 
 ## Android (ARM64 and ARM32)
-The [Android port](android/README.md) runs on Android 7.0 and newer. One APK supports both `arm64-v8a` and `armeabi-v7a`. Import a `.jet` with the Android file picker, edit and validate a private copy, and export a new `.jet`. No root access or Windows installation is required.
+The [Android port](android/README.md) runs on Android 7.0 and newer. One APK supports both `arm64-v8a` and `armeabi-v7a`. Import a `.jet` with the Android file picker, edit and validate a private copy, and export a new `.jet`. BTD5 projects can also import/export current NKHook `.nkh` game assets (including XML/RXML and binary assets). This conversion does not load NKHook code plugins. No root access or Windows installation is required.
 
 ## Downloading for Windows
 1. Get the latest release [here](https://github.com/TDToolbox/BTDToolbox/releases)
@@ -51,6 +51,14 @@ If you dont have a backup of your .jet, the program will save one in the ``Backu
 Want to share your mod? Soon there will be a patch launcher for multi-mod support and easy mod installation, but until then,
 Click on "Save .jet" (CTRL+S) in the JetViewer window and then pick a spot to export the .jet
 Give out your modded .jet to whomever and have them place it into their game's files.
+
+### Convert BTD5 NKHook .nkh asset mods
+
+Open a BTD5 project, then use **File → Import NKHook .nkh mod assets...** to bring a current NKHook `.nkh` archive into the project. Toolbox copies game files under `Assets/` into their matching paths, including JSON, `.xml`/`.rxml`, sprites, textures, and other assets. It skips `modinfo.json` and files outside `Assets/`. Confirm before any same-path files are replaced, then use **Save** to build the vanilla BTD5 `.jet`.
+
+To go the other direction, use **File → Export changed assets as .nkh...**. Toolbox packages changed and added game assets from `Assets/` and creates the required `modinfo.json`; fill in the mod name, version, author and description. Deleted files are not represented in an NKHook asset archive. This bridges game assets only: NKHook plugin DLLs, native code, and loader behavior are not converted.
+
+**How runtime mod loading is separate:** BTD5 would need a version-compatible Windows loader/launcher that starts the game with a patcher/runtime, discovers and validates `.nkh` packages, reads their manifests, applies asset overrides in a defined load order, and exposes the NKHook plugin API for code mods. A project like BTD5Patcher illustrates the native patcher/injection part; it is not included in Toolbox. Supporting this safely also requires game-version checks, explicit compatibility and trust policies for executable plugins, and maintenance when the game changes. The current converter only prepares asset archives—it does not install a loader, inject code, or execute plugins. Android does not gain runtime loading from this feature either.
 
 ## Debugging & Future features
 There are still unfinished features inside, so you might encounter bugs. Let us know if you find any

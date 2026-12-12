@@ -198,6 +198,91 @@ public class ProjectStoreTest {
         assertTrue(copy.validateAll().isEmpty());
     }
 
+    @Test public void nkhookModJsonImportsAndExportsAcrossVanillaJetPaths() throws IOException {
+        Project project = store().importJet(Sample.archive(), "Practice", Game.BTD5, "");
+        String beacon = "Assets/JSON/TowerDefinitions/Beacon.tower";
+        String added = "Assets/JSON/TowerDefinitions/Custom.tower";
+        String rxml = "Assets/Loc/English.rxml";
+        String texture = "Assets/Textures/custom.png";
+        String changedJson = "{\"TypeName\":\"Beacon\",\"BaseCost\":99}";
+        String addedJson = "{\"TypeName\":\"Custom\",\"BaseCost\":75}";
+        String localization = "<strings><entry id=\"title\">Custom</entry></strings>";
+        byte[] textureBytes = {4, 0, -1, 8};
+        ByteArrayOutputStream source = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(source)) {
+            zip.putNextEntry(new ZipEntry("modinfo.json"));
+            zip.write("{\"name\":\"Example\",\"version\":\"1.0.0\"}".getBytes(UTF_8));
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry(beacon));
+            zip.write(changedJson.getBytes(UTF_8));
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry(added));
+            zip.write(addedJson.getBytes(UTF_8));
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry(rxml));
+            zip.write(localization.getBytes(UTF_8));
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry(texture));
+            zip.write(textureBytes);
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry("Assets/Images/icon.png"));
+            zip.write(IMAGE);
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry("Outside/ignored.json"));
+            zip.write("{}".getBytes(UTF_8));
+            zip.closeEntry();
+        }
+
+        Project imported;
+        try (NKHookMod.ImportPlan plan = NKHookMod.read(new ByteArrayInputStream(source.toByteArray()), temp.getRoot())) {
+            assertEquals(5, plan.files.size());
+            assertFalse(project.contains(added));
+            imported = project.importModFiles(plan.files);
+        }
+        assertEquals(Project.Status.EDITED, imported.status(beacon));
+        assertEquals(Project.Status.ADDED, imported.status(added));
+        assertEquals(Project.Status.ADDED, imported.status(rxml));
+        assertEquals(Project.Status.ADDED, imported.status(texture));
+        assertEquals(Project.Status.ADDED, imported.status("Assets/Images/icon.png"));
+        assertEquals(changedJson, imported.readText(beacon, false));
+        assertEquals(localization, imported.readText(rxml, false));
+        assertEquals("320", JsonTools.fields(imported.readText(beacon, true)).get(1).value);
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        assertEquals(5, NKHookMod.write(imported, output, "Converted", "2.0", "Tester", "JSON and assets"));
+        Map<String, byte[]> result = new LinkedHashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(output.toByteArray()))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                JetArchive.copy(zip, bytes, 1 << 20);
+                result.put(entry.getName(), bytes.toByteArray());
+            }
+        }
+        assertEquals(6, result.size());
+        assertTrue(new String(result.get("modinfo.json"), UTF_8).contains("\"name\":\"Converted\""));
+        assertArrayEquals(changedJson.getBytes(UTF_8), result.get(beacon));
+        assertArrayEquals(addedJson.getBytes(UTF_8), result.get(added));
+        assertArrayEquals(localization.getBytes(UTF_8), result.get(rxml));
+        assertArrayEquals(textureBytes, result.get(texture));
+        assertArrayEquals(IMAGE, result.get("Assets/Images/icon.png"));
+        assertFalse(result.containsKey("Assets/JSON/TowerDefinitions/Other.tower"));
+        assertThrows(IOException.class, () -> NKHookMod.write(project, new ByteArrayOutputStream(), "No changes", "1", "", ""));
+    }
+
+    @Test public void invalidNkhJsonDoesNotPartiallyApply() throws IOException {
+        Project project = store().importJet(Sample.archive(), "Practice", Game.BTD5, "");
+        Map<String, File> files = new LinkedHashMap<>();
+        File valid = temp.newFile("valid.tower");
+        File invalid = temp.newFile("invalid.tower");
+        Files.write(valid.toPath(), "{}".getBytes(UTF_8));
+        Files.write(invalid.toPath(), "{broken}".getBytes(UTF_8));
+        files.put("Assets/JSON/TowerDefinitions/New.tower", valid);
+        files.put("Assets/JSON/TowerDefinitions/Bad.tower", invalid);
+        assertThrows(IOException.class, () -> project.importModFiles(files));
+        assertFalse(store().open(project.info.id).contains("Assets/JSON/TowerDefinitions/New.tower"));
+        assertEquals(0, store().open(project.info.id).info.changedCount());
+    }
+
     @Test public void textLimitDoesNotDiscardLargerEntries() throws IOException {
         byte[] large = new byte[Project.MAX_TEXT + 1];
         Arrays.fill(large, (byte) ' ');
