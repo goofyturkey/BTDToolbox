@@ -1,4 +1,4 @@
-﻿using Ionic.Zip;
+using Ionic.Zip;
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
@@ -843,6 +843,93 @@ namespace BTDToolbox
             CompileJet("output");
         }
 
+        private void ShowExportMenu(object sender, EventArgs e)
+        {
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("Full project .jet...", null, (s, args) => saveJet());
+            menu.Items.Add("Changed files vs ZIP/JET or folder...", null, ExportChanged_MenuItem_Click);
+            menu.Items.Add("Asset bundle (.jet) vs ZIP/JET or folder...", null, ExportAssetBundle_MenuItem_Click);
+            if (string.Equals(CurrentProjectVariables.GameName, "BTD5", StringComparison.OrdinalIgnoreCase))
+                menu.Items.Add("Changed assets as NKHook .nkh...", null, Export_NKH_Button_Click);
+            menu.Closed += (s, args) => menu.Dispose();
+            menu.Show(saveButton, new Point(0, saveButton.Height));
+        }
+
+        private void ExportChanged_MenuItem_Click(object sender, EventArgs e)
+        {
+            ExportComparedFiles(false);
+        }
+
+        private void ExportAssetBundle_MenuItem_Click(object sender, EventArgs e)
+        {
+            ExportComparedFiles(true);
+        }
+
+        private void ExportComparedFiles(bool assetBundle)
+        {
+            string reference = PickComparisonReference();
+            if (string.IsNullOrEmpty(reference)) return;
+
+            string safeName = CurrentProjectVariables.ProjectName ?? "BTD5Project";
+            foreach (char invalid in Path.GetInvalidFileNameChars()) safeName = safeName.Replace(invalid, '_');
+            string extension = assetBundle ? "jet" : "zip";
+            using (var picker = new SaveFileDialog
+            {
+                Title = assetBundle ? "Export an asset bundle" : "Export changed project files",
+                Filter = assetBundle ? "Jet files (*.jet)|*.jet" : "ZIP archives (*.zip)|*.zip",
+                FileName = safeName + (assetBundle ? ".jet" : "_changes.zip"),
+                DefaultExt = extension,
+                AddExtension = true,
+                OverwritePrompt = true
+            })
+            {
+                if (picker.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    int count = ProjectDeltaExporter.Export(CurrentProjectVariables.PathToProjectFiles,
+                        reference, picker.FileName, JetPasswordForExport(), assetBundle);
+                    string kind = assetBundle ? "asset bundle" : "changed-file archive";
+                    ConsoleHandler.append("Exported " + count + " changed or added files to " + picker.FileName);
+                    MessageBox.Show("Exported " + count + " changed or added files as a " + kind + ".\n\n"
+                        + "Deleted files are not included.", "Export complete", MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Could not export the selected changes:\n\n" + ex.Message,
+                        "Export failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private static string JetPasswordForExport()
+        {
+            if (!string.IsNullOrEmpty(CurrentProjectVariables.GameName)
+                && !string.Equals(CurrentProjectVariables.GameName, "BTDB", StringComparison.OrdinalIgnoreCase))
+                return "Q%_{6#Px]]";
+            return CurrentProjectVariables.JetPassword ?? "";
+        }
+
+        private string PickComparisonReference()
+        {
+            DialogResult choice = MessageBox.Show(this,
+                "Compare this project with a ZIP/.jet archive? Choose Yes.\nChoose No to compare with a folder.",
+                "Select comparison source", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            if (choice == DialogResult.Cancel) return null;
+            if (choice == DialogResult.Yes)
+            {
+                using (var picker = new OpenFileDialog
+                {
+                    Title = "Choose a reference ZIP or .jet",
+                    Filter = "ZIP or Jet archives (*.zip;*.jet)|*.zip;*.jet|All files (*.*)|*.*",
+                    CheckFileExists = true
+                })
+                    return picker.ShowDialog(this) == DialogResult.OK ? picker.FileName : null;
+            }
+            using (var picker = new FolderBrowserDialog { Description = "Choose a reference folder" })
+                return picker.ShowDialog(this) == DialogResult.OK ? picker.SelectedPath : null;
+        }
+
         private void Open_Proj_Dir_Click(object sender, EventArgs e)
         {
             ConsoleHandler.append("Opening project directory...");
@@ -888,7 +975,7 @@ namespace BTDToolbox
                     listView1.Items.Clear();
                     PopulateTreeView(null);
                     if (treeView1.Nodes.Count > 0) treeView1.SelectedNode = treeView1.Nodes[0];
-                    MessageBox.Show("Imported " + imported + " game assets. Save .jet to build the vanilla archive.",
+                    MessageBox.Show("Imported " + imported + " game assets. Use Export → Full project .jet to build the vanilla archive.",
                         "NKHook import complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)

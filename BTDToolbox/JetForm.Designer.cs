@@ -1,4 +1,4 @@
-﻿using BTDToolbox.Classes.NewProjects;
+using BTDToolbox.Classes.NewProjects;
 using System.Drawing;
 
 namespace BTDToolbox
@@ -40,6 +40,9 @@ namespace BTDToolbox
             this.openToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.Open_Proj_Dir = new System.Windows.Forms.ToolStripMenuItem();
             this.Save_ToolStrip = new System.Windows.Forms.ToolStripMenuItem();
+            this.ExportFullJet_MenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.ExportChanged_MenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.ExportAssetBundle_MenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.Import_NKH_Button = new System.Windows.Forms.ToolStripMenuItem();
             this.Export_NKH_Button = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripSeparator1 = new System.Windows.Forms.ToolStripSeparator();
@@ -184,7 +187,6 @@ namespace BTDToolbox
             this.openToolStripMenuItem,
             this.Save_ToolStrip,
             this.Import_NKH_Button,
-            this.Export_NKH_Button,
             this.toolStripSeparator1,
             this.ValidateAllFiles,
             this.ViewModifiedFiles_Button,
@@ -217,11 +219,36 @@ namespace BTDToolbox
             // 
             // Save_ToolStrip
             // 
+            this.Save_ToolStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.ExportFullJet_MenuItem,
+            this.ExportChanged_MenuItem,
+            this.ExportAssetBundle_MenuItem,
+            this.Export_NKH_Button});
             this.Save_ToolStrip.Name = "Save_ToolStrip";
             this.Save_ToolStrip.Size = new System.Drawing.Size(176, 22);
-            this.Save_ToolStrip.Text = "Save";
-            this.Save_ToolStrip.Click += new System.EventHandler(this.Save_ToolStrip_Click);
-            // 
+            this.Save_ToolStrip.Text = "Export";
+            //
+            // ExportFullJet_MenuItem
+            //
+            this.ExportFullJet_MenuItem.Name = "ExportFullJet_MenuItem";
+            this.ExportFullJet_MenuItem.Size = new System.Drawing.Size(280, 22);
+            this.ExportFullJet_MenuItem.Text = "Full project .jet...";
+            this.ExportFullJet_MenuItem.Click += new System.EventHandler(this.Save_ToolStrip_Click);
+            //
+            // ExportChanged_MenuItem
+            //
+            this.ExportChanged_MenuItem.Name = "ExportChanged_MenuItem";
+            this.ExportChanged_MenuItem.Size = new System.Drawing.Size(280, 22);
+            this.ExportChanged_MenuItem.Text = "Changed files vs ZIP/JET or folder...";
+            this.ExportChanged_MenuItem.Click += new System.EventHandler(this.ExportChanged_MenuItem_Click);
+            //
+            // ExportAssetBundle_MenuItem
+            //
+            this.ExportAssetBundle_MenuItem.Name = "ExportAssetBundle_MenuItem";
+            this.ExportAssetBundle_MenuItem.Size = new System.Drawing.Size(280, 22);
+            this.ExportAssetBundle_MenuItem.Text = "Asset bundle (.jet) vs ZIP/JET or folder...";
+            this.ExportAssetBundle_MenuItem.Click += new System.EventHandler(this.ExportAssetBundle_MenuItem_Click);
+            //
             // Import_NKH_Button
             //
             this.Import_NKH_Button.Name = "Import_NKH_Button";
@@ -454,9 +481,9 @@ namespace BTDToolbox
             this.saveButton.Name = "saveButton";
             this.saveButton.Size = new System.Drawing.Size(515, 27);
             this.saveButton.TabIndex = 1;
-            this.saveButton.Text = "Save .jet";
+            this.saveButton.Text = "Export ▼";
             this.saveButton.UseVisualStyleBackColor = false;
-            this.saveButton.Click += new System.EventHandler(this.SaveButton_Click_1);
+            this.saveButton.Click += new System.EventHandler(this.ShowExportMenu);
             // 
             // listView1
             // 
@@ -713,6 +740,9 @@ namespace BTDToolbox
         private System.Windows.Forms.ToolStripMenuItem openToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem Open_Proj_Dir;
         private System.Windows.Forms.ToolStripMenuItem Save_ToolStrip;
+        private System.Windows.Forms.ToolStripMenuItem ExportFullJet_MenuItem;
+        private System.Windows.Forms.ToolStripMenuItem ExportChanged_MenuItem;
+        private System.Windows.Forms.ToolStripMenuItem ExportAssetBundle_MenuItem;
         private System.Windows.Forms.ToolStripMenuItem Import_NKH_Button;
         private System.Windows.Forms.ToolStripMenuItem Export_NKH_Button;
         private System.Windows.Forms.ToolStripDropDownButton toolStripDropDownButton2;

@@ -52,9 +52,13 @@ Want to share your mod? Soon there will be a patch launcher for multi-mod suppor
 Click on "Save .jet" (CTRL+S) in the JetViewer window and then pick a spot to export the .jet
 Give out your modded .jet to whomever and have them place it into their game's files.
 
+### Export options
+
+Use the **Export ▼** button or **File → Export** menu. **Full project .jet** keeps the existing complete-project export. **Changed files vs ZIP/JET or folder** compares project files byte-for-byte with a selected archive or folder and writes only changed/added files to a ZIP. **Asset bundle (.jet)** uses the same comparison but writes those changed/added files into a project-named `.jet`, using the game's configured Jet password (BTD5/BMC use the standard Toolbox password; Battles uses the project's password). Deleted files are not included. A password-protected reference `.jet` must be readable with that password.
+
 ### Convert BTD5 NKHook .nkh asset mods
 
-Open a BTD5 project, then use **File → Import NKHook .nkh mod assets...** to bring a current NKHook `.nkh` archive into the project. Toolbox copies game files under `Assets/` into their matching paths, including JSON, `.xml`/`.rxml`, sprites, textures, and other assets. It skips `modinfo.json` and files outside `Assets/`. Confirm before any same-path files are replaced, then use **Save** to build the vanilla BTD5 `.jet`.
+Open a BTD5 project, then use **File → Import NKHook .nkh mod assets...** to bring a current NKHook `.nkh` archive into the project. Toolbox copies game files under `Assets/` into their matching paths, including JSON, `.xml`/`.rxml`, sprites, textures, and other assets. It skips `modinfo.json` and files outside `Assets/`. Confirm before any same-path files are replaced, then choose **Export ▼ → Full project .jet...** to build the vanilla BTD5 `.jet`.
 
 To go the other direction, use **File → Export changed assets as .nkh...**. Toolbox packages changed and added game assets from `Assets/` and creates the required `modinfo.json`; fill in the mod name, version, author and description. Deleted files are not represented in an NKHook asset archive. This bridges game assets only: NKHook plugin DLLs, native code, and loader behavior are not converted.
 
