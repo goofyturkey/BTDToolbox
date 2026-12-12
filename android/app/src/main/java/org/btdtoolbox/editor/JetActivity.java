@@ -60,17 +60,6 @@ public final class JetActivity extends ToolboxActivity {
         list = findViewById(R.id.entries);
         list.setEmptyView(findViewById(R.id.empty));
         list.setAdapter(entries);
-        list.setOnItemClickListener((parent, view, position, row) -> {
-            String path = entries.getItem(position);
-            if (path.endsWith("/")) {
-                folder = path;
-                refresh(false);
-            } else if (project.status(path) == Project.Status.DELETED) {
-                fileMenu(view, path);
-            } else {
-                edit(path, false);
-            }
-        });
         watch(search, () -> {
             search.removeCallbacks(filter);
             search.postDelayed(filter, 180);
@@ -139,6 +128,17 @@ public final class JetActivity extends ToolboxActivity {
                 : folder.isEmpty() ? getString(R.string.files) : folder);
         ((TextView) findViewById(R.id.empty)).setText(!query.isEmpty() ? R.string.no_matches
                 : changed.isChecked() ? R.string.no_changes : R.string.empty_folder);
+    }
+
+    private void openEntry(String path, View anchor) {
+        if (path.endsWith("/")) {
+            folder = path;
+            refresh(false);
+        } else if (project.status(path) == Project.Status.DELETED) {
+            fileMenu(anchor, path);
+        } else {
+            edit(path, false);
+        }
     }
 
     private void hideKeyboard() {
@@ -343,7 +343,12 @@ public final class JetActivity extends ToolboxActivity {
                     path.length() - (directory ? 1 : 0));
             ((ImageView) view.findViewById(R.id.icon)).setImageResource(directory ? R.drawable.ic_folder
                     : JsonTools.isJson(path) ? R.drawable.ic_code : R.drawable.ic_document);
-            ((TextView) view.findViewById(R.id.name)).setText(name);
+            TextView filename = view.findViewById(R.id.name);
+            filename.setText(name);
+            // Handle the filename directly as a touch target. Depending on the
+            // Android version and row children, ListView item clicks may not be
+            // delivered when the text itself receives the tap.
+            filename.setOnClickListener(v -> openEntry(path, v));
             TextView detail = view.findViewById(R.id.path);
             detail.setVisibility(results && path.contains("/") ? View.VISIBLE : View.GONE);
             detail.setText(path.substring(0, path.lastIndexOf('/') + 1));
