@@ -2,37 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
-def signingStorePath = System.getenv('ANDROID_SIGNING_KEYSTORE_PATH')
-def signingStorePassword = System.getenv('ANDROID_SIGNING_STORE_PASSWORD')
-def signingKeyAlias = System.getenv('ANDROID_SIGNING_KEY_ALIAS')
-def signingKeyPassword = System.getenv('ANDROID_SIGNING_KEY_PASSWORD')
-def signingStoreType = System.getenv('ANDROID_SIGNING_KEYSTORE_TYPE') ?: 'PKCS12'
-def hasStableSigningKey = signingStorePath && signingStorePassword && signingKeyAlias && signingKeyPassword
-
 android {
     namespace 'org.btdtoolbox.editor'
     compileSdk 36
-
-    signingConfigs {
-        stable {
-            if (hasStableSigningKey) {
-                storeFile file(signingStorePath)
-                storePassword signingStorePassword
-                keyAlias signingKeyAlias
-                keyPassword signingKeyPassword
-                storeType signingStoreType
-            }
-        }
-    }
-
-    buildTypes {
-        debug {
-            if (hasStableSigningKey) signingConfig signingConfigs.stable
-        }
-        release {
-            if (hasStableSigningKey) signingConfig signingConfigs.stable
-        }
-    }
 
     defaultConfig {
         applicationId 'org.btdtoolbox.editor'
