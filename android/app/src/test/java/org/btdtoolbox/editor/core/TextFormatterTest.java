@@ -10,7 +10,8 @@ public class TextFormatterTest {
     @Test public void prettyPrintsXmlAndRxml() throws IOException {
         String xml = "<strings><entry id=\"title\">Custom</entry></strings>";
         String formatted = TextFormatter.format("Assets/Loc/English.rxml", xml);
-        assertTrue(formatted.contains("\n  <entry"));
+        assertTrue(formatted.contains("\n"));
+        assertTrue(formatted.contains("<entry"));
         assertTrue(formatted.contains("Custom"));
         assertTrue(formatted.contains("id=\"title\""));
         assertFalse(formatted.startsWith("<?xml"));

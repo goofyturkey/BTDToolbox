@@ -60,7 +60,26 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
       - name: Test and build the APK
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        run: |
+          set +e
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/android-gradle.log"
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            grep -E '(FAILED|Exception|AssertionError|error:|What went wrong|Could not)' "$RUNNER_TEMP/android-gradle.log" | tail -n 40 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for report in glob.glob('app/build/test-results/testDebugUnitTest/TEST-*.xml'):
+              root = ET.parse(report).getroot()
+              for case in root.findall('.//testcase'):
+                  for failure in list(case.findall('failure')) + list(case.findall('error')):
+                      detail = (failure.get('message', '') + ' ' + (failure.text or '')).strip()
+                      detail = detail.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                      print('::error title={}::{}'.format(case.get('classname', '') + '.' + case.get('name', ''), detail[:3000]))
+          PY
+            exit "$result"
+          fi
       - name: Verify signature and ABI independence
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
