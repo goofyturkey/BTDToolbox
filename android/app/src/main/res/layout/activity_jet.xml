@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
+        <ImageButton android:id="@+id/back" style="@style/IconAction"
+            android:contentDescription="@string/back" android:src="@drawable/ic_back" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:paddingEnd="8dp">
+            <TextView android:id="@+id/project_name" style="@style/Heading" />
+            <TextView android:id="@+id/summary" style="@style/Label" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <Button android:id="@+id/export" style="@style/Action.Primary" android:text="@string/export_jet" />
+        <ImageButton android:id="@+id/actions" style="@style/IconAction"
+            android:contentDescription="@string/project_options" android:src="@drawable/ic_more" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="12dp">
+        <EditText android:id="@+id/search" style="@style/Field"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="10dp"
+            android:hint="@string/search" android:textColorHint="@color/muted" android:imeOptions="actionSearch|flagNoExtractUi"
+            android:background="@drawable/panel" android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="8dp" android:paddingStart="12dp" android:paddingEnd="10dp" />
+        <CheckBox android:id="@+id/changed" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:textSize="14sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/location"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
+        <ImageView android:id="@+id/up" android:layout_width="20dp" android:layout_height="20dp"
+            android:layout_marginEnd="8dp" android:contentDescription="@string/up" android:src="@drawable/ic_up" />
+        <TextView android:id="@+id/path" style="@style/Label" android:maxLines="1" android:ellipsize="start" />
+    </LinearLayout>
+    <ListView android:id="@+id/entries" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:divider="@color/divider" android:dividerHeight="0.5dp"
+        android:paddingStart="8dp" android:paddingEnd="8dp" android:fastScrollEnabled="true" />
+    <TextView android:id="@+id/empty" style="@style/Label" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:padding="20dp"
+        android:visibility="gone" />
+</LinearLayout>

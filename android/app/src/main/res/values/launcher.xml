@@ -1,0 +1,3 @@
+<resources>
+    <item type="drawable" name="launcher">@drawable/toolbox</item>
+</resources>

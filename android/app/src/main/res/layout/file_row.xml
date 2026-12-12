@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="60dp"
+    android:paddingStart="10dp"
+    android:paddingEnd="2dp">
+    <ImageView android:id="@+id/icon" android:layout_width="24dp" android:layout_height="24dp"
+        android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:orientation="vertical" android:padding="12dp">
+        <TextView android:id="@+id/name" style="@style/Label" android:textSize="16sp" android:textColor="@color/ink"
+            android:ellipsize="middle" android:maxLines="1" />
+        <TextView android:id="@+id/path" style="@style/Label" android:ellipsize="start" android:maxLines="1"
+            android:layout_marginTop="2dp" />
+    </LinearLayout>
+    <TextView android:id="@+id/status" style="@style/Label" android:textSize="13sp" />
+    <ImageButton android:id="@+id/actions" style="@style/IconAction" android:src="@drawable/ic_more"
+        android:focusable="false" />
+</LinearLayout>

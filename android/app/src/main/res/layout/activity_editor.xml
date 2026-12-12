@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/editor_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingEnd="14dp">
+        <ImageButton android:id="@+id/back" style="@style/IconAction" android:src="@drawable/ic_back"
+            android:contentDescription="@string/back" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:paddingEnd="8dp">
+            <TextView android:id="@+id/name" style="@style/Heading" android:ellipsize="middle" />
+            <TextView android:id="@+id/path" style="@style/Label" android:maxLines="1" android:ellipsize="start" />
+        </LinearLayout>
+        <Button android:id="@+id/save" style="@style/Action.Primary" android:text="@string/save" />
+    </LinearLayout>
+    <HorizontalScrollView android:id="@+id/tools" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbars="none" android:background="@color/panel">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <Button android:id="@+id/find" style="@style/Action" android:text="@string/find" />
+            <Button android:id="@+id/format" style="@style/Action" android:text="@string/format" />
+            <Button android:id="@+id/quick" style="@style/Action" android:text="@string/ez_edit" />
+            <TextView android:id="@+id/state" style="@style/Label" android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+    <EditText android:id="@+id/editor"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:background="@null" android:fontFamily="monospace" android:gravity="top|start"
+        android:imeOptions="flagNoExtractUi" android:inputType="textMultiLine|textNoSuggestions|textVisiblePassword"
+        android:lineSpacingExtra="3dp" android:padding="16dp" android:saveEnabled="false"
+        android:scrollbars="vertical" android:textColor="@color/ink" android:textSize="15sp" />
+    <TextView android:id="@+id/validation" style="@style/Label"
+        android:layout_width="match_parent" android:minHeight="42dp" android:gravity="center_vertical"
+        android:background="@color/panel" android:paddingTop="6dp" android:paddingBottom="6dp"
+        android:paddingStart="16dp" android:paddingEnd="16dp" android:maxLines="2" android:ellipsize="end" />
+    <HorizontalScrollView android:id="@+id/shortcuts" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:scrollbars="none">
+        <LinearLayout android:id="@+id/keys" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </HorizontalScrollView>
+</LinearLayout>

@@ -3,12 +3,15 @@ a fully featured mod maker and .jet editor for BTD5 and BTD Battles
 
 ![Toolbox logo](https://media.discordapp.net/attachments/231001909442379776/620116877515161611/ReadmeBanner.png)
 
-## Downloading
+## Android (ARM64 and ARM32)
+The [Android port](android/README.md) runs on Android 7.0 and newer. One APK supports both `arm64-v8a` and `armeabi-v7a`. Import a `.jet` with the Android file picker, edit and validate a private copy, and export a new `.jet`. No root access or Windows installation is required.
+
+## Downloading for Windows
 1. Get the latest release [here](https://github.com/TDToolbox/BTDToolbox/releases)
 2. Extract the archive into an empty folder
 3. Run ``BTDToolbox.exe``
 
-## Usage
+## Usage on Windows
 In this section youll learn how to use BTD Toolbox
 ### Creating/Opening a project
 To create a project, click ``File -> New -> Project from .jet``

@@ -1,0 +1,10 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout style="@style/DialogBody">
+        <TextView android:id="@+id/export_message" style="@style/Label" />
+        <CheckBox android:id="@+id/encrypt" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:layout_marginTop="10dp" android:text="@string/encrypt" />
+        <EditText android:id="@+id/password" style="@style/Field.Password" />
+        <TextView android:id="@+id/password_help" style="@style/Label" />
+    </LinearLayout>
+</ScrollView>

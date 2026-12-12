@@ -1,0 +1,16 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout style="@style/DialogBody">
+        <TextView style="@style/Label" android:text="@string/project_name" android:labelFor="@+id/name" />
+        <EditText android:id="@id/name" style="@style/Field" android:maxLength="80" />
+        <TextView style="@style/Label" android:text="@string/game" android:layout_marginTop="12dp" />
+        <RadioGroup android:id="@+id/games" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <RadioButton android:id="@+id/btd5" style="@style/GameChoice" android:text="@string/btd5" />
+            <RadioButton android:id="@+id/btdb" style="@style/GameChoice" android:text="@string/btdb" />
+            <RadioButton android:id="@+id/bmc" style="@style/GameChoice" android:text="@string/bmc" />
+        </RadioGroup>
+        <EditText android:id="@+id/password" style="@style/Field.Password" android:layout_marginTop="6dp" />
+        <TextView android:id="@+id/password_help" style="@style/Label" />
+    </LinearLayout>
+</ScrollView>
