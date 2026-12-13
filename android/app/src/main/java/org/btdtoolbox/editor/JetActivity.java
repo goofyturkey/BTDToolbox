@@ -2,8 +2,11 @@ package org.btdtoolbox.editor;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
+import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -16,6 +19,7 @@ import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
+import org.btdtoolbox.editor.core.DeltaArchive;
 import org.btdtoolbox.editor.core.Game;
 import org.btdtoolbox.editor.core.JsonTools;
 import org.btdtoolbox.editor.core.NKHookMod;
@@ -29,7 +33,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -43,6 +49,12 @@ public final class JetActivity extends ToolboxActivity {
     private static final int EXPORT = 3;
     private static final int MOD_IMPORT = 4;
     private static final int MOD_EXPORT = 5;
+    private static final int DELTA_ARCHIVE = 6;
+    private static final int DELTA_FOLDER = 7;
+    private static final int BUNDLE_ARCHIVE = 8;
+    private static final int BUNDLE_FOLDER = 9;
+    private static final int DELTA_OUTPUT = 10;
+    private static final int BUNDLE_OUTPUT = 11;
     private UUID id;
     private Project project;
     private String folder = "";
@@ -75,7 +87,7 @@ public final class JetActivity extends ToolboxActivity {
         findViewById(R.id.location).setOnClickListener(v -> back());
         findViewById(R.id.back).setOnClickListener(v -> back());
         findViewById(R.id.actions).setOnClickListener(this::projectMenu);
-        findViewById(R.id.export).setOnClickListener(v -> exportDialog());
+        findViewById(R.id.export).setOnClickListener(this::exportMenu);
         load();
     }
 
@@ -178,6 +190,31 @@ public final class JetActivity extends ToolboxActivity {
             run.run();
             return true;
         });
+    }
+
+    private void exportMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        option(menu, R.string.export_full_jet, this::exportDialog);
+        option(menu, R.string.export_changed_archive, () -> pickComparison(DELTA_ARCHIVE));
+        option(menu, R.string.export_changed_folder, () -> pickComparison(DELTA_FOLDER));
+        option(menu, R.string.export_bundle_archive, () -> pickComparison(BUNDLE_ARCHIVE));
+        option(menu, R.string.export_bundle_folder, () -> pickComparison(BUNDLE_FOLDER));
+        if (project.info.game == Game.BTD5) option(menu, R.string.export_nkh, this::modExportDialog);
+        menu.show();
+    }
+
+    private void pickComparison(int request) {
+        if (request == DELTA_FOLDER || request == BUNDLE_FOLDER) {
+            try {
+                Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                startActivityForResult(picker, request);
+            } catch (Exception e) {
+                toast(R.string.no_picker);
+            }
+        } else {
+            pickDocument(request);
+        }
     }
 
     private void projectMenu(View anchor) {
@@ -294,6 +331,178 @@ public final class JetActivity extends ToolboxActivity {
         });
     }
 
+    private static final long MAX_REFERENCE_ARCHIVE = 256L << 20;
+    private static final long MAX_REFERENCE_EXPANDED = 512L << 20;
+    private static final int MAX_REFERENCE_ENTRIES = 16000;
+
+    private void promptArchivePassword(Uri uri, boolean assetBundle) {
+        EditText password = new EditText(this);
+        password.setSingleLine(true);
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setHint(R.string.reference_password);
+        new AlertDialog.Builder(this).setTitle(R.string.reference_password)
+                .setMessage(R.string.reference_password_note).setView(password)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) ->
+                        prepareArchiveDelta(uri, assetBundle, password.getText().toString()))
+                .show();
+    }
+
+    private void prepareArchiveDelta(Uri uri, boolean assetBundle, String sourcePassword) {
+        task(R.string.delta_exporting, () -> {
+            File staged = new File(getCacheDir(), id + "-comparison.zip");
+            char[] key = project.info.game.password(sourcePassword);
+            try {
+                try (InputStream in = input(uri); OutputStream out = new FileOutputStream(staged)) {
+                    copyLimited(in, out, MAX_REFERENCE_ARCHIVE);
+                }
+                return DeltaArchive.hashArchive(staged, key);
+            } finally {
+                java.util.Arrays.fill(key, '\0');
+                staged.delete();
+            }
+        }, baseline -> comparisonReady(baseline, assetBundle));
+    }
+
+    private void prepareFolderDelta(Uri tree, boolean assetBundle) {
+        task(R.string.delta_exporting, () -> hashTree(tree), baseline -> comparisonReady(baseline, assetBundle));
+    }
+
+    private Map<String, String> hashTree(Uri tree) throws IOException {
+        Map<String, String> hashes = new LinkedHashMap<>();
+        long[] total = {0};
+        int[] count = {0};
+        walkTree(tree, DocumentsContract.getTreeDocumentId(tree), "", hashes, total, count, 0);
+        return hashes;
+    }
+
+    private void walkTree(Uri tree, String documentId, String parent, Map<String, String> hashes,
+                          long[] total, int[] count, int depth) throws IOException {
+        if (depth > 64) throw new IOException("Reference folder nesting is too deep.");
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, documentId);
+        String[] projection = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try (Cursor cursor = getContentResolver().query(children, projection, null, null, null)) {
+            if (cursor == null) throw new IOException(getString(R.string.document_error));
+            while (cursor.moveToNext()) {
+                String childId = cursor.getString(0);
+                String name = cursor.getString(1);
+                String mime = cursor.getString(2);
+                String path = safeReferencePath(parent.isEmpty() ? name : parent + "/" + name);
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    walkTree(tree, childId, path, hashes, total, count, depth + 1);
+                } else {
+                    if (++count[0] > MAX_REFERENCE_ENTRIES) throw new IOException("Reference folder has too many files.");
+                    Uri document = DocumentsContract.buildDocumentUriUsingTree(tree, childId);
+                    try (InputStream in = input(document)) {
+                        DeltaArchive.HashResult result = DeltaArchive.hashStreamResult(in, MAX_REFERENCE_EXPANDED - total[0]);
+                        total[0] += result.bytes;
+                        String key = path.toLowerCase(Locale.ROOT);
+                        if (hashes.put(key, result.hash) != null) throw new IOException("Duplicate reference path: " + path);
+                    }
+                }
+            }
+        }
+    }
+
+    private static String safeReferencePath(String raw) throws IOException {
+        String path = raw == null ? "" : raw.replace('\\', '/');
+        if (path.isEmpty() || path.startsWith("/") || path.contains(":") || path.contains("//") || path.length() > 512) {
+            throw new IOException("Unsafe path in reference folder: " + path);
+        }
+        for (String part : path.split("/")) {
+            if (part.isEmpty() || part.trim().equals(".") || part.trim().equals("..")) {
+                throw new IOException("Unsafe path in reference folder: " + path);
+            }
+        }
+        return path;
+    }
+
+    private void comparisonReady(Map<String, String> baseline, boolean assetBundle) {
+        if (assetBundle) bundleExportDialog(baseline);
+        else buildDelta(baseline, false, false, "");
+    }
+
+    private void bundleExportDialog(Map<String, String> baseline) {
+        View form = getLayoutInflater().inflate(R.layout.dialog_export, null);
+        ((TextView) form.findViewById(R.id.export_message)).setText(getString(R.string.bundle_export_message));
+        CheckBox encrypt = form.findViewById(R.id.encrypt);
+        EditText password = form.findViewById(R.id.password);
+        TextView help = form.findViewById(R.id.password_help);
+        help.setText(project.info.customPassword || project.info.game == Game.BTDB
+                ? R.string.custom_password : R.string.default_password);
+        encrypt.setChecked(project.info.encrypted);
+        Runnable update = () -> {
+            int visibility = encrypt.isChecked() ? View.VISIBLE : View.GONE;
+            help.setVisibility(visibility);
+            password.setVisibility(visibility);
+        };
+        update.run();
+        encrypt.setOnCheckedChangeListener((v, checked) -> update.run());
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.export_bundle).setView(form)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.export_bundle, null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            boolean usePassword = encrypt.isChecked();
+            String key = password.getText().toString();
+            password.setText("");
+            buildDelta(baseline, true, usePassword, key);
+            dialog.dismiss();
+        });
+    }
+
+    private void buildDelta(Map<String, String> baseline, boolean assetBundle, boolean encrypt, String password) {
+        task(R.string.delta_exporting, () -> {
+            File staged = deltaFile(assetBundle);
+            try (OutputStream out = new FileOutputStream(staged)) {
+                DeltaArchive.write(project, baseline, out, encrypt, password);
+            } catch (IOException e) {
+                staged.delete();
+                throw e;
+            }
+            return staged;
+        }, staged -> {
+            Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
+                    .putExtra(Intent.EXTRA_TITLE, deltaTitle(assetBundle));
+            if (!pick(assetBundle ? BUNDLE_OUTPUT : DELTA_OUTPUT, picker)) staged.delete();
+        });
+    }
+
+    private String deltaTitle(boolean assetBundle) {
+        String name = project.info.name == null || project.info.name.trim().isEmpty() ? "Project" : project.info.name.trim();
+        for (char invalid : new char[]{'/', '\\', ':', '*', '?', '"', '<', '>', '|'}) {
+            name = name.replace(invalid, '_');
+        }
+        return assetBundle ? name + ".jet" : name + "_changes.zip";
+    }
+
+    private File deltaFile(boolean assetBundle) {
+        return new File(getCacheDir(), id + (assetBundle ? "-assetbundle.jet" : "-changes.zip"));
+    }
+
+    private static void copyLimited(InputStream in, OutputStream out, long limit) throws IOException {
+        byte[] buffer = new byte[32768];
+        long total = 0;
+        for (int n; (n = in.read(buffer)) != -1; ) {
+            total += n;
+            if (total > limit) throw new IOException("Reference archive exceeds the 256 MiB limit.");
+            out.write(buffer, 0, n);
+        }
+    }
+
+    private void deliverDelta(Uri uri, boolean assetBundle) {
+        task(R.string.saving, () -> {
+            File staged = deltaFile(assetBundle);
+            try (InputStream in = new FileInputStream(staged);
+                 OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) throw new IOException(getString(R.string.document_error));
+                JetArchiveCopy(in, out);
+            } finally {
+                staged.delete();
+            }
+            return null;
+        }, ignored -> toast(assetBundle ? R.string.bundle_exported : R.string.delta_exported));
+    }
+
     private void modExportDialog() {
         View form = getLayoutInflater().inflate(R.layout.dialog_nkh, null);
         EditText name = form.findViewById(R.id.mod_name);
@@ -373,6 +582,30 @@ public final class JetActivity extends ToolboxActivity {
         super.onActivityResult(request, result, data);
         if (request == EDIT) {
             if (result == RESULT_OK) load();
+            return;
+        }
+        if (request == DELTA_ARCHIVE || request == BUNDLE_ARCHIVE) {
+            Uri reference = selectedDocument(result, data);
+            if (reference != null) promptArchivePassword(reference, request == BUNDLE_ARCHIVE);
+            return;
+        }
+        if (request == DELTA_FOLDER || request == BUNDLE_FOLDER) {
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                Uri tree = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (SecurityException ignored) {
+                    // Temporary read access is enough to finish this comparison now.
+                }
+                prepareFolderDelta(tree, request == BUNDLE_FOLDER);
+            }
+            return;
+        }
+        if (request == DELTA_OUTPUT || request == BUNDLE_OUTPUT) {
+            Uri destination = selectedDocument(result, data);
+            boolean assetBundle = request == BUNDLE_OUTPUT;
+            if (destination == null) deltaFile(assetBundle).delete();
+            else deliverDelta(destination, assetBundle);
             return;
         }
         Uri uri = selectedDocument(result, data);

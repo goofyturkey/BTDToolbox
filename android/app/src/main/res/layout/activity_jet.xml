@@ -16,7 +16,7 @@
             <TextView android:id="@+id/project_name" style="@style/Heading" />
             <TextView android:id="@+id/summary" style="@style/Label" android:maxLines="1" android:ellipsize="end" />
         </LinearLayout>
-        <Button android:id="@+id/export" style="@style/Action.Primary" android:text="@string/export_jet" />
+        <Button android:id="@+id/export" style="@style/Action.Primary" android:text="@string/export_menu" />
         <ImageButton android:id="@+id/actions" style="@style/IconAction"
             android:contentDescription="@string/project_options" android:src="@drawable/ic_more" />
     </LinearLayout>
