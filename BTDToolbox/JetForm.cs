@@ -36,7 +36,7 @@ namespace BTDToolbox
             LoadProjectFile();
             bool isBtd5Project = string.Equals(CurrentProjectVariables.GameName, "BTD5", StringComparison.OrdinalIgnoreCase);
             Import_NKH_Button.Visible = isBtd5Project;
-            Export_NKH_Button.Visible = isBtd5Project;
+            Export_NKH_Button.Visible = true;
             StartUp();
 
 
@@ -849,8 +849,7 @@ namespace BTDToolbox
             menu.Items.Add("Full project .jet...", null, (s, args) => saveJet());
             menu.Items.Add("Changed files vs ZIP/JET or folder...", null, ExportChanged_MenuItem_Click);
             menu.Items.Add("Asset bundle (.jet) vs ZIP/JET or folder...", null, ExportAssetBundle_MenuItem_Click);
-            if (string.Equals(CurrentProjectVariables.GameName, "BTD5", StringComparison.OrdinalIgnoreCase))
-                menu.Items.Add("Changed assets as NKHook .nkh...", null, Export_NKH_Button_Click);
+            menu.Items.Add("Changed assets as NKHook .nkh...", null, Export_NKH_Button_Click);
             menu.Closed += (s, args) => menu.Dispose();
             menu.Show(saveButton, new Point(0, saveButton.Height));
         }
@@ -988,13 +987,8 @@ namespace BTDToolbox
 
         private void Export_NKH_Button_Click(object sender, EventArgs e)
         {
-            if (!string.Equals(CurrentProjectVariables.GameName, "BTD5", StringComparison.OrdinalIgnoreCase))
-            {
-                MessageBox.Show("NKHook .nkh conversion is currently for BTD5 projects.", "NKHook mod export");
-                return;
-            }
-
-            string originalJet = Environment.CurrentDirectory + "\\Backups\\BTD5_Original.jet";
+            string originalJet = Environment.CurrentDirectory + "\\Backups\\"
+                + CurrentProjectVariables.GameName + "_Original.jet";
             List<string> changed = NKHookModConverter.GetChangedAssets(CurrentProjectVariables.PathToProjectFiles,
                 CurrentProjectVariables.ModifiedFiles, originalJet);
             if (changed.Count == 0)

@@ -199,7 +199,7 @@ public final class JetActivity extends ToolboxActivity {
         option(menu, R.string.export_changed_folder, () -> pickComparison(DELTA_FOLDER));
         option(menu, R.string.export_bundle_archive, () -> pickComparison(BUNDLE_ARCHIVE));
         option(menu, R.string.export_bundle_folder, () -> pickComparison(BUNDLE_FOLDER));
-        if (project.info.game == Game.BTD5) option(menu, R.string.export_nkh, this::modExportDialog);
+        option(menu, R.string.export_nkh, this::modExportDialog);
         menu.show();
     }
 
@@ -229,7 +229,6 @@ public final class JetActivity extends ToolboxActivity {
         option(menu, R.string.add_file, () -> pickDocument(ADD));
         if (project.info.game == Game.BTD5) {
             option(menu, R.string.import_nkh, () -> pickDocument(MOD_IMPORT));
-            option(menu, R.string.export_nkh, this::modExportDialog);
         }
         option(menu, R.string.validate_all, () -> task(R.string.validating, project::validateAll, this::report));
         option(menu, R.string.rename_project, () -> prompt(R.string.rename_project, project.info.name,

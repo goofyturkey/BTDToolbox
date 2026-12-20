@@ -112,7 +112,7 @@ public final class NKHookMod {
     public static int write(Project project, OutputStream destination,
                             String name, String version, String author, String description) throws IOException {
         JsonObject manifest = new JsonObject();
-        manifest.addProperty("name", clean(name, "BTD5 mod", 80));
+        manifest.addProperty("name", clean(name, "Game mod", 80));
         manifest.addProperty("version", clean(version, "1.0.0", 40));
         String authorName = author == null ? "" : author.trim();
         if (!authorName.isEmpty()) {

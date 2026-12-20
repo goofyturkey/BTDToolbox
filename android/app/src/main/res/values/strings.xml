@@ -62,7 +62,7 @@
     <string name="mod_version">Version</string>
     <string name="mod_author">Author (optional)</string>
     <string name="mod_description">Description (optional)</string>
-    <string name="nkh_export_note">Exports only saved, changed or added files under Assets/, including JSON, XML/RXML, sprites, and textures. Mod code and other non-game files are not included.</string>
+    <string name="nkh_export_note">Exports saved, changed or added game assets under Assets/ from BTD5, Battles, or Monkey City projects. Mod code and other non-game files are not included.</string>
     <string name="nkh_exporting">Building NKHook mod…</string>
     <string name="nkh_exported">NKHook .nkh export complete</string>
     <string name="validate_all">Validate all JSON</string>

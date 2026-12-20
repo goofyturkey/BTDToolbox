@@ -250,7 +250,7 @@ namespace BTDToolbox.Classes
 
             var manifest = new Manifest
             {
-                Name = Clean(name, "BTD5 mod", 80),
+                Name = Clean(name, "Game mod", 80),
                 Version = Clean(version, "1.0.0", 40),
                 LoadOrder = "ANY",
                 Description = CleanOptional(description, 1000),
